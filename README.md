@@ -266,7 +266,7 @@ leetcode:
     # How to provide credentials: browser, cookies, password or none.
     from:
       - browser
-    # Browsers to get cookies from: chrome, safari, edge or firefox. If empty, all browsers will be tried. Only used when 'from' is 'browser'.
+    # Browsers to get cookies from: chrome, safari, edge, firefox or zen (macOS only). If empty, all browsers will be tried. Only used when 'from' is 'browser'.
     browsers: []
 contest:
   # Base directory to put generated contest questions.
@@ -299,7 +299,7 @@ There are three ways to make cookies available to `leetgo`:
 
 - Read cookies from browser automatically.
 
-  Currently, `leetgo` supports Chrome, FireFox, Safari[^1], Edge.
+  Currently, `leetgo` supports Chrome, Firefox, Safari[^1], Edge, and Zen (macOS only).
 
   ```yaml
   leetcode:
@@ -328,6 +328,21 @@ There are three ways to make cookies available to `leetgo`:
     credentials:
       from: password
   ```
+
+To use Zen on macOS, sign in to LeetCode in Zen and select it explicitly:
+
+```yaml
+leetcode:
+  site: https://leetcode.com
+  credentials:
+    from: browser
+    browsers: [zen]
+```
+
+Zen profiles are discovered through `profiles.ini` in Zen's macOS configuration
+directory. Both relative and absolute profile paths are supported. The Firefox
+integration reads SQLite and session cookies without modifying browser files.
+Run `leetgo whoami` to check authentication, then `leetgo test last` to test remotely.
 
 > [!TIP]
 > You can specify which browser to read cookies from, e.g. `browsers: [chrome]`.

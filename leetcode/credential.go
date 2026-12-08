@@ -6,16 +6,18 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"sync"
 	"time"
 
+	"github.com/browserutils/kooky"
+	_ "github.com/browserutils/kooky/browser/brave"
+	_ "github.com/browserutils/kooky/browser/chrome"
+	_ "github.com/browserutils/kooky/browser/edge"
+	_ "github.com/browserutils/kooky/browser/firefox"
+	_ "github.com/browserutils/kooky/browser/safari"
+	_ "github.com/browserutils/kooky/browser/zen"
 	"github.com/charmbracelet/log"
-	"github.com/j178/kooky"
-	_ "github.com/j178/kooky/browser/brave"
-	_ "github.com/j178/kooky/browser/chrome"
-	_ "github.com/j178/kooky/browser/edge"
-	_ "github.com/j178/kooky/browser/firefox"
-	_ "github.com/j178/kooky/browser/safari"
 
 	"github.com/j178/leetgo/config"
 )
@@ -170,7 +172,8 @@ func (b *browserAuth) AddCredentials(req *http.Request) error {
 			log.Debug("finished reading cookies", "elapsed", time.Since(start))
 		}(time.Now())
 
-		cookieStores := kooky.FindCookieStores(b.browsers...)
+		ctx := req.Context()
+		cookieStores := kooky.TraverseCookieStores(ctx)
 		filters := []kooky.Filter{
 			kooky.DomainHasSuffix(domain),
 			kooky.FilterFunc(
@@ -182,28 +185,54 @@ func (b *browserAuth) AddCredentials(req *http.Request) error {
 			),
 		}
 
-		for _, store := range cookieStores {
-			log.Debug("reading cookies", "browser", store.Browser(), "file", store.FilePath())
-			cookies, err := store.ReadCookies(filters...)
+		for store, err := range cookieStores {
 			if err != nil {
 				errs = append(errs, err)
 				continue
 			}
-			for _, cookie := range cookies {
-				if cookie.Name == "LEETCODE_SESSION" {
-					b.LeetCodeSession = cookie.Value
-				}
-				if cookie.Name == "csrftoken" {
-					b.CsrfToken = cookie.Value
-				}
-				if cookie.Name == "cf_clearance" {
-					b.CfClearance = cookie.Value
-				}
-			}
-			if b.LeetCodeSession == "" || b.CsrfToken == "" {
-				errs = append(errs, fmt.Errorf("LeetCode cookies not found in %s", store.FilePath()))
+			if store == nil {
 				continue
 			}
+
+			if len(b.browsers) > 0 &&
+				!slices.Contains(b.browsers, store.Browser()) {
+				_ = store.Close()
+				continue
+			}
+
+			cookies, err := store.TraverseCookies(filters...).ReadAllCookies(ctx)
+
+			_ = store.Close()
+
+			if err != nil {
+				errs = append(errs, err)
+				continue
+			}
+
+			auth := cookiesAuth{}
+
+			for _, cookie := range cookies {
+				if cookie.Name == "LEETCODE_SESSION" {
+					auth.LeetCodeSession = cookie.Value
+				}
+				if cookie.Name == "csrftoken" {
+					auth.CsrfToken = cookie.Value
+				}
+				if cookie.Name == "cf_clearance" {
+					auth.CfClearance = cookie.Value
+				}
+			}
+
+			if !auth.hasAuth() {
+				errs = append(errs, fmt.Errorf(
+					"LeetCode cookies not found in %s",
+					store.FilePath(),
+				))
+				continue
+			}
+
+			b.cookiesAuth = auth
+
 			log.Info("reading leetcode cookies", "browser", store.Browser(), "domain", domain)
 			break
 		}

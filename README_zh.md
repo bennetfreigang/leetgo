@@ -262,7 +262,7 @@ leetcode:
     # How to provide credentials: browser, cookies, password or none.
     from:
       - browser
-    # Browsers to get cookies from: chrome, safari, edge or firefox. If empty, all browsers will be tried. Only used when 'from' is 'browser'.
+    # Browsers to get cookies from: chrome, safari, edge, firefox or zen (macOS only). If empty, all browsers will be tried. Only used when 'from' is 'browser'.
     browsers: []
 contest:
   # Base directory to put generated contest questions.
@@ -295,7 +295,7 @@ editor:
 
 - 从浏览器中直接读取。
 
-  这是最方便的方法，也是默认的行为。目前支持 Chrome，FireFox，Safari[^1]，Edge。
+  这是最方便的方法，也是默认的行为。目前支持 Chrome，Firefox，Safari[^1]，Edge 和 Zen（仅限 macOS）。
 
   ```yaml
   leetcode:
@@ -324,6 +324,20 @@ editor:
     credentials:
       from: password
   ```
+
+在 macOS 上使用 Zen 时，请先在 Zen 中登录 LeetCode，然后明确指定浏览器：
+
+```yaml
+leetcode:
+  site: https://leetcode.com
+  credentials:
+    from: browser
+    browsers: [zen]
+```
+
+Zen 配置文件通过其 macOS 配置目录中的 `profiles.ini` 查找，支持相对路径和绝对路径。
+Cookie 读取复用 Firefox 的 SQLite 和会话 Cookie 实现，不会修改浏览器文件。
+运行 `leetgo whoami` 检查登录状态，然后运行 `leetgo test last` 进行远程测试。
 
 > [!TIP]
 > 你可以指定读取哪个浏览器的 Cookie，比如 `browsers: [chrome]`。
